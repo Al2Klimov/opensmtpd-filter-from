@@ -1,9 +1,10 @@
 mod cli;
 mod cnt_iter;
+mod gmime;
 mod util;
 
 use cli::{blame_user, parse_cmdline};
-use mail_parser::MessageParser;
+use gmime::from_addresses;
 use std::collections::HashMap;
 use std::env::args_os;
 use std::io::{BufRead, Result as IoResult, Write, stderr, stdin, stdout};
@@ -115,53 +116,43 @@ fn main() -> IoResult<()> {
                                 "|{}",
                                 if match sessions.get(session) {
                                     None => true,
-                                    Some(mail) => match MessageParser::new().parse_headers(mail) {
+                                    Some(mail) => match from_addresses(mail) {
                                         None => {
                                             writeln!(std_err, "Malformed eMail:")?;
                                             std_err.write_all(mail)?;
                                             writeln!(std_err, ".")?;
                                             true
                                         }
-                                        Some(mail) => match mail.from() {
-                                            None => {
-                                                writeln!(std_err, "No From: header")?;
-                                                true
-                                            }
-                                            Some(from) => {
-                                                let mut allow = true;
+                                        Some(from) if from.is_empty() => {
+                                            writeln!(std_err, "No From: header")?;
+                                            true
+                                        }
+                                        Some(from) => {
+                                            let mut allow = true;
 
-                                                for frm in from.iter() {
-                                                    match &frm.address {
-                                                        None => {}
-                                                        Some(addr) => {
-                                                            if addrs.contains(addr.as_ref()) {
-                                                                writeln!(
-                                                                    std_err,
-                                                                    "Sender is blacklisted"
-                                                                )?;
+                                            for addr in &from {
+                                                if addrs.contains(addr) {
+                                                    writeln!(std_err, "Sender is blacklisted")?;
 
-                                                                allow = false;
-                                                                break;
-                                                            }
-
-                                                            for domain in &domains {
-                                                                if addr.ends_with(domain.as_str()) {
-                                                                    writeln!(
-                                                                        std_err,
-                                                                        "Sender domain is blacklisted"
-                                                                    )?;
-
-                                                                    allow = false;
-                                                                    break;
-                                                                }
-                                                            }
-                                                        }
-                                                    }
+                                                    allow = false;
+                                                    break;
                                                 }
 
-                                                allow
+                                                for domain in &domains {
+                                                    if addr.ends_with(domain.as_str()) {
+                                                        writeln!(
+                                                            std_err,
+                                                            "Sender domain is blacklisted"
+                                                        )?;
+
+                                                        allow = false;
+                                                        break;
+                                                    }
+                                                }
                                             }
-                                        },
+
+                                            allow
+                                        }
                                     },
                                 } {
                                     writeln!(std_err, "Allowing")?;

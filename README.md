@@ -6,6 +6,8 @@ OpenSMTPd filter which rejects eMails based on configurable sender blacklists.
 
 Compile like any other Rust program: `cargo build -r`
 
+Build dependencies: GMime 3 (`libgmime-3.0-dev`), libclang (`libclang-dev`) and `pkg-config`.
+
 Find the resulting binary directly under `target/release/`.
 
 Alternatively, build with Nix: `nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }'`
