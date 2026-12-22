@@ -8,6 +8,8 @@ Compile like any other Rust program: `cargo build -r`
 
 Find the resulting binary directly under `target/release/`.
 
+Alternatively, build with Nix: `nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }'`
+
 ## Usage
 
 Integrate this filter into smtpd.conf(5).
