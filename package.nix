@@ -2,7 +2,6 @@
   lib,
   pkg-config,
   gmime3,
-  libclang,
   rustPlatform,
 }:
 
@@ -21,10 +20,11 @@ rustPlatform.buildRustPackage {
 
   cargoLock.lockFile = ./Cargo.lock;
 
-  nativeBuildInputs = [ pkg-config ];
+  nativeBuildInputs = [
+    pkg-config
+    rustPlatform.bindgenHook
+  ];
   buildInputs = [ gmime3 ];
-
-  env.LIBCLANG_PATH = "${libclang.lib}/lib";
 
   meta = {
     license = lib.licenses.gpl3Only;
